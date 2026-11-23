@@ -48,7 +48,8 @@ struct NotificationDecider {
             messageID: message.id,
             conversationID: message.conversationID,
             title: conversation?.title ?? "New Message",
-            body: Self.body(of: message, in: conversation)
+            body: Self.body(of: message, in: conversation),
+            oneTimeCode: OneTimeCode.find(in: message.text)
         ), sender: Self.participant(sending: message))
     }
 

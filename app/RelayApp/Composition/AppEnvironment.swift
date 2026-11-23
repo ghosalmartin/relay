@@ -88,6 +88,12 @@ final class AppEnvironment {
             },
             onReply: { conversation, text in
                 Task { await reply(text, to: conversation) }
+            },
+            onCopyCode: { code in
+                Task { @MainActor in
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(code, forType: .string)
+                }
             }
         )
         presenter.becomeCenterDelegate()

@@ -29,6 +29,26 @@ import UserNotifications
         #expect(content.threadIdentifier == "c1")
     }
 
+    @Test func anOrdinaryMessageOffersOnlyReply() {
+        let content = SystemNotificationPresenter.content(for: notification)
+
+        #expect(content.categoryIdentifier == "message")
+        #expect(SystemNotificationPresenter.oneTimeCode(from: content.userInfo) == nil)
+    }
+
+    @Test func aMessageWithACodeOffersToCopyIt() {
+        let withCode = MessageNotification(
+            messageID: MessageID("m2"), conversationID: ConversationID("c1"), title: "Bank",
+            body: "Your code is 482913", oneTimeCode: "482913"
+        )
+
+        let content = SystemNotificationPresenter.content(for: withCode)
+
+        #expect(content.categoryIdentifier == "message.code")
+        #expect(SystemNotificationPresenter.oneTimeCode(from: content.userInfo) == "482913")
+        #expect(SystemNotificationPresenter.conversationID(from: content.userInfo) == ConversationID("c1"))
+    }
+
     @Test func aClickFindsItsWayBackToTheConversation() {
         let content = SystemNotificationPresenter.content(for: notification)
 

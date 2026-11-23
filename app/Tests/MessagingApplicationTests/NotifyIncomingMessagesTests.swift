@@ -22,6 +22,23 @@ import Testing
         ))
     }
 
+    @Test func aSignInCodeIsPickedOutForCopying() {
+        let decider = synced(with: Fixtures.conversation("c1", title: "Bank"))
+        let message = Fixtures.message("m1", in: "c1", text: "Your verification code is 482913")
+
+        let notification = decider.deciding(.messageReceived(message, isHistorical: false), visible: nil).notification
+
+        #expect(notification?.oneTimeCode == "482913")
+    }
+
+    @Test func anOrdinaryMessageHasNoCode() {
+        let decider = synced(with: Fixtures.conversation("c1", title: "Sam"))
+
+        let notification = decider.deciding(.messageReceived(incoming, isHistorical: false), visible: nil).notification
+
+        #expect(notification?.oneTimeCode == nil)
+    }
+
     @Test func aMessageInAConversationNotSyncedYetStillGetsATitle() {
         let decider = synced()
 

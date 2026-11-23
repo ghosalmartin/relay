@@ -6,22 +6,29 @@ import OSLog
 /// Shows message alerts through macOS Notification Centre and reports clicks on them.
 public final class SystemNotificationPresenter: NSObject, NotificationPresenter, UNUserNotificationCenterDelegate, Sendable {
     private static let conversationKey = "conversationID"
+    private static let codeKey = "oneTimeCode"
     private static let messageCategory = "message"
+    private static let messageWithCodeCategory = "message.code"
     private static let replyAction = "reply"
+    private static let copyCodeAction = "copyCode"
     private static let log = Logger(subsystem: "dev.featurenotabug.Relay", category: "notifications")
 
     private let onOpen: @Sendable (ConversationID) -> Void
     private let onReply: @Sendable (ConversationID, String) -> Void
+    private let onCopyCode: @Sendable (String) -> Void
 
     /// - Parameters:
     ///   - onOpen: called with the conversation when the user clicks an alert.
     ///   - onReply: called with what the user typed into an alert's Reply field.
+    ///   - onCopyCode: called with the sign-in code when the user clicks an alert's Copy Code button.
     public init(
         onOpen: @escaping @Sendable (ConversationID) -> Void,
-        onReply: @escaping @Sendable (ConversationID, String) -> Void = { _, _ in }
+        onReply: @escaping @Sendable (ConversationID, String) -> Void = { _, _ in },
+        onCopyCode: @escaping @Sendable (String) -> Void = { _ in }
     ) {
         self.onOpen = onOpen
         self.onReply = onReply
+        self.onCopyCode = onCopyCode
         super.init()
     }
 
@@ -29,19 +36,27 @@ public final class SystemNotificationPresenter: NSObject, NotificationPresenter,
     /// Kept out of `init` because the notification centre aborts in a process with no app bundle.
     public func becomeCenterDelegate() {
         center.delegate = self
+        // Fixed titles, registered once: a category made per code could land after its alert,
+        // and that alert would show no buttons at all.
         center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.messageCategory, actions: [Self.reply], intentIdentifiers: []),
             UNNotificationCategory(
-                identifier: Self.messageCategory,
-                actions: [UNTextInputNotificationAction(
-                    identifier: Self.replyAction,
-                    title: "Reply",
-                    options: [],
-                    textInputButtonTitle: "Send",
-                    textInputPlaceholder: "Text Message"
-                )],
+                identifier: Self.messageWithCodeCategory,
+                // Copying doesn't need the window, so the click leaves the app where it is.
+                actions: [UNNotificationAction(identifier: Self.copyCodeAction, title: "Copy Code", options: []), Self.reply],
                 intentIdentifiers: []
             ),
         ])
+    }
+
+    private static var reply: UNTextInputNotificationAction {
+        UNTextInputNotificationAction(
+            identifier: replyAction,
+            title: "Reply",
+            options: [],
+            textInputButtonTitle: "Send",
+            textInputPlaceholder: "Text Message"
+        )
     }
 
     private var center: UNUserNotificationCenter { .current() }
@@ -84,9 +99,11 @@ public final class SystemNotificationPresenter: NSObject, NotificationPresenter,
         content.title = notification.title
         content.body = notification.body
         content.sound = .default
-        content.categoryIdentifier = messageCategory      // what puts Reply on the alert
+        // The category is what puts the buttons on the alert.
+        content.categoryIdentifier = notification.oneTimeCode == nil ? messageCategory : messageWithCodeCategory
         content.threadIdentifier = notification.conversationID.rawValue   // groups alerts by conversation
         content.userInfo = [conversationKey: notification.conversationID.rawValue]
+            .merging(notification.oneTimeCode.map { [codeKey: $0] } ?? [:]) { current, _ in current }
         content.attachments = photoAttachment(for: notification).map { [$0] } ?? []
         return content
     }
@@ -115,6 +132,10 @@ public final class SystemNotificationPresenter: NSObject, NotificationPresenter,
         (userInfo[conversationKey] as? String).map(ConversationID.init)
     }
 
+    static func oneTimeCode(from userInfo: [AnyHashable: Any]) -> String? {
+        userInfo[codeKey] as? String
+    }
+
     // MARK: UNUserNotificationCenterDelegate
 
     /// Without this, macOS hides alerts while the app is frontmost, even for a different
@@ -130,7 +151,11 @@ public final class SystemNotificationPresenter: NSObject, NotificationPresenter,
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        guard let conversation = Self.conversationID(from: response.notification.request.content.userInfo) else { return }
+        let userInfo = response.notification.request.content.userInfo
+        if response.actionIdentifier == Self.copyCodeAction, let code = Self.oneTimeCode(from: userInfo) {
+            return onCopyCode(code)
+        }
+        guard let conversation = Self.conversationID(from: userInfo) else { return }
         if let reply = response as? UNTextInputNotificationResponse {
             onReply(conversation, reply.userText)
         } else {
