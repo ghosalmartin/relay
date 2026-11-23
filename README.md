@@ -25,15 +25,14 @@ Early and unfinished. There are no releases yet, so you have to build it yoursel
 
 - Package tests and UI tests pass, but the UI tests run against a scripted client.
 - **Tested with one real Android phone:** Google account pairing, the inbox and threads, receiving
-  pictures and audio, sending text and pictures, macOS notifications, and reconnecting after a
-  restart without pairing again.
+  pictures and audio, sending text and pictures, macOS notifications, reconnecting after a
+  restart without pairing again, and staying signed in: one login has lasted two weeks so far.
+  Earlier builds lost theirs within 30 minutes.
 - **Written but not confirmed on a real phone:** starting a new conversation, sending reactions
   and replies, deleting messages, archiving, deleting and muting conversations, playing video and
   audio in a chat, group photos, shared locations, contact photos in the inbox, replying from or
-  clicking a notification, notifications with the window closed, and reconnecting automatically
-  when the phone stops answering.
-- **Not proven yet:** how long a login lasts. Earlier builds lost theirs within 30 minutes, and the
-  fix has only been tested for about an hour.
+  clicking a notification, copying a sign-in code from a notification, notifications with the
+  window closed, and reconnecting automatically when the phone stops answering.
 
 Known limits:
 
@@ -49,8 +48,8 @@ Known limits:
   within about a minute shows as waiting, because it can still go out minutes later. Sending it again
   may send it twice. Loading the Google Messages website has got the phone answering again each time
   we've tried it in a browser, so Relay asks you to sign in and pair the site once, then loads it out
-  of sight as soon as a chat or send goes unanswered for 5 seconds. That has worked from a hidden page
-  once so far.
+  of sight as soon as a chat or send goes unanswered for 5 seconds. Over two weeks of use that has
+  got the phone answering every time we've checked, usually within a few seconds.
 
 ## Layout
 

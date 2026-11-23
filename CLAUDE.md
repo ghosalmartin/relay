@@ -71,8 +71,8 @@ See docs/HANDOVER.md for the full session handover, known bugs and next steps.
 
 
 M1 is in progress: everything builds on macOS, all package and UI tests pass, and it has been
-tested with a real Android phone (see README.md for what that covers).
-Still to do: confirm how long a login lasts.
+tested with a real Android phone (see README.md for what that covers). A login has lasted two
+weeks so far, so the earlier 30-minute logouts look fixed.
 
 ## Bridge ABI
 
