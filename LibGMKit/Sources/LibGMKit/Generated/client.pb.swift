@@ -30,8 +30,12 @@ public nonisolated enum Client_ConversationActionStatus: SwiftProtobuf.Enum, Swi
   case unknownActionStatus // = 0
   case delete // = 1
   case unblock // = 2
+  case muteConversation // = 5
+  case unmuteConversation // = 6
   case block // = 7
   case blockAndReport // = 8
+  case markUnread // = 14
+  case renameGroup // = 17
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -43,8 +47,12 @@ public nonisolated enum Client_ConversationActionStatus: SwiftProtobuf.Enum, Swi
     case 0: self = .unknownActionStatus
     case 1: self = .delete
     case 2: self = .unblock
+    case 5: self = .muteConversation
+    case 6: self = .unmuteConversation
     case 7: self = .block
     case 8: self = .blockAndReport
+    case 14: self = .markUnread
+    case 17: self = .renameGroup
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -54,8 +62,12 @@ public nonisolated enum Client_ConversationActionStatus: SwiftProtobuf.Enum, Swi
     case .unknownActionStatus: return 0
     case .delete: return 1
     case .unblock: return 2
+    case .muteConversation: return 5
+    case .unmuteConversation: return 6
     case .block: return 7
     case .blockAndReport: return 8
+    case .markUnread: return 14
+    case .renameGroup: return 17
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -65,8 +77,12 @@ public nonisolated enum Client_ConversationActionStatus: SwiftProtobuf.Enum, Swi
     .unknownActionStatus,
     .delete,
     .unblock,
+    .muteConversation,
+    .unmuteConversation,
     .block,
     .blockAndReport,
+    .markUnread,
+    .renameGroup,
   ]
 
 }
@@ -859,11 +875,20 @@ public nonisolated struct Client_UpdateConversationRequest: Sendable {
     set {data = .updateData(newValue)}
   }
 
+  public var renameData: Client_RenameGroupData {
+    get {
+      if case .renameData(let v)? = data {return v}
+      return Client_RenameGroupData()
+    }
+    set {data = .renameData(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Data: Equatable, Sendable {
     case deleteData(Client_DeleteConversationData)
     case updateData(Client_UpdateConversationData)
+    case renameData(Client_RenameGroupData)
 
   }
 
@@ -905,6 +930,18 @@ public nonisolated struct Client_DeleteConversationData: Sendable {
   public init() {}
 
   fileprivate var _phone: String? = nil
+}
+
+public nonisolated struct Client_RenameGroupData: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var name: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 public nonisolated struct Client_UpdateConversationData: Sendable {
@@ -1478,7 +1515,7 @@ public nonisolated struct Client_GetUpdatesRequest: Sendable {
 fileprivate nonisolated let _protobuf_package = "client"
 
 nonisolated extension Client_ConversationActionStatus: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0UNKNOWN_ACTION_STATUS\0\u{1}DELETE\0\u{1}UNBLOCK\0\u{2}\u{5}BLOCK\0\u{1}BLOCK_AND_REPORT\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0UNKNOWN_ACTION_STATUS\0\u{1}DELETE\0\u{1}UNBLOCK\0\u{2}\u{3}MUTE_CONVERSATION\0\u{1}UNMUTE_CONVERSATION\0\u{1}BLOCK\0\u{1}BLOCK_AND_REPORT\0\u{2}\u{6}MARK_UNREAD\0\u{2}\u{3}RENAME_GROUP\0")
 }
 
 nonisolated extension Client_ConversationMuteStatus: SwiftProtobuf._ProtoNameProviding {
@@ -2643,7 +2680,7 @@ nonisolated extension Client_DeleteMessageResponse: SwiftProtobuf.Message, Swift
 
 nonisolated extension Client_UpdateConversationRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UpdateConversationRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}updateData\0\u{1}action\0\u{1}conversationID\0\u{2}\u{2}action5\0\u{1}deleteData\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}updateData\0\u{1}action\0\u{1}conversationID\0\u{2}\u{2}action5\0\u{1}deleteData\0\u{1}renameData\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2680,6 +2717,19 @@ nonisolated extension Client_UpdateConversationRequest: SwiftProtobuf.Message, S
           self.data = .deleteData(v)
         }
       }()
+      case 7: try {
+        var v: Client_RenameGroupData?
+        var hadOneofValue = false
+        if let current = self.data {
+          hadOneofValue = true
+          if case .renameData(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.data = .renameData(v)
+        }
+      }()
       default: break
       }
     }
@@ -2702,9 +2752,17 @@ nonisolated extension Client_UpdateConversationRequest: SwiftProtobuf.Message, S
     try { if let v = self._action5 {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     } }()
-    try { if case .deleteData(let v)? = self.data {
+    switch self.data {
+    case .deleteData?: try {
+      guard case .deleteData(let v)? = self.data else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-    } }()
+    }()
+    case .renameData?: try {
+      guard case .renameData(let v)? = self.data else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    }()
+    default: break
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2782,6 +2840,36 @@ nonisolated extension Client_DeleteConversationData: SwiftProtobuf.Message, Swif
   public static func ==(lhs: Client_DeleteConversationData, rhs: Client_DeleteConversationData) -> Bool {
     if lhs.conversationID != rhs.conversationID {return false}
     if lhs._phone != rhs._phone {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Client_RenameGroupData: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RenameGroupData"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Client_RenameGroupData, rhs: Client_RenameGroupData) -> Bool {
+    if lhs.name != rhs.name {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

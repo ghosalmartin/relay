@@ -1308,6 +1308,15 @@ public nonisolated struct Conversations_Message: @unchecked Sendable {
     set {_uniqueStorage()._tmpID = newValue}
   }
 
+  public var linkPreview: Conversations_LinkPreview {
+    get {_storage._linkPreview ?? Conversations_LinkPreview()}
+    set {_uniqueStorage()._linkPreview = newValue}
+  }
+  /// Returns true if `linkPreview` has been explicitly set.
+  public var hasLinkPreview: Bool {_storage._linkPreview != nil}
+  /// Clears the value of `linkPreview`. Subsequent reads from it will return its default value.
+  public mutating func clearLinkPreview() {_uniqueStorage()._linkPreview = nil}
+
   public var subject: String {
     get {_storage._subject ?? String()}
     set {_uniqueStorage()._subject = newValue}
@@ -1368,6 +1377,26 @@ public nonisolated struct Conversations_Message: @unchecked Sendable {
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+public nonisolated struct Conversations_LinkPreview: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var url: String = String()
+
+  public var title: String = String()
+
+  public var description_p: String = String()
+
+  public var imageURL: String = String()
+
+  public var domain: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 public nonisolated struct Conversations_ReactionEntry: Sendable {
@@ -2410,7 +2439,7 @@ nonisolated extension Conversations_AnotherLatestMessageReference: SwiftProtobuf
 
 nonisolated extension Conversations_Message: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Message"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}messageID\0\u{2}\u{2}msgType\0\u{1}messageStatus\0\u{1}timestamp\0\u{2}\u{2}conversationID\0\u{2}\u{2}participantID\0\u{1}messageInfo\0\u{1}type\0\u{1}tmpID\0\u{2}\u{2}subject\0\u{2}\u{2}someInt\0\u{2}\u{3}reactions\0\u{2}\u{2}replyMessage\0\u{2}\u{2}someKindOfGroupID\0\u{1}anotherMessageID\0\u{1}senderParticipant\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}messageID\0\u{2}\u{2}msgType\0\u{1}messageStatus\0\u{1}timestamp\0\u{2}\u{2}conversationID\0\u{2}\u{2}participantID\0\u{1}messageInfo\0\u{1}type\0\u{1}tmpID\0\u{1}linkPreview\0\u{1}subject\0\u{2}\u{2}someInt\0\u{2}\u{3}reactions\0\u{2}\u{2}replyMessage\0\u{2}\u{2}someKindOfGroupID\0\u{1}anotherMessageID\0\u{1}senderParticipant\0")
 
   fileprivate class _StorageClass {
     var _messageID: String = String()
@@ -2422,6 +2451,7 @@ nonisolated extension Conversations_Message: SwiftProtobuf.Message, SwiftProtobu
     var _messageInfo: [Conversations_MessageInfo] = []
     var _type: Int64 = 0
     var _tmpID: String = String()
+    var _linkPreview: Conversations_LinkPreview? = nil
     var _subject: String? = nil
     var _someInt: Int64 = 0
     var _reactions: [Conversations_ReactionEntry] = []
@@ -2448,6 +2478,7 @@ nonisolated extension Conversations_Message: SwiftProtobuf.Message, SwiftProtobu
       _messageInfo = source._messageInfo
       _type = source._type
       _tmpID = source._tmpID
+      _linkPreview = source._linkPreview
       _subject = source._subject
       _someInt = source._someInt
       _reactions = source._reactions
@@ -2482,6 +2513,7 @@ nonisolated extension Conversations_Message: SwiftProtobuf.Message, SwiftProtobu
         case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._messageInfo) }()
         case 11: try { try decoder.decodeSingularInt64Field(value: &_storage._type) }()
         case 12: try { try decoder.decodeSingularStringField(value: &_storage._tmpID) }()
+        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._linkPreview) }()
         case 14: try { try decoder.decodeSingularStringField(value: &_storage._subject) }()
         case 16: try { try decoder.decodeSingularInt64Field(value: &_storage._someInt) }()
         case 19: try { try decoder.decodeRepeatedMessageField(value: &_storage._reactions) }()
@@ -2528,6 +2560,9 @@ nonisolated extension Conversations_Message: SwiftProtobuf.Message, SwiftProtobu
       if !_storage._tmpID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._tmpID, fieldNumber: 12)
       }
+      try { if let v = _storage._linkPreview {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+      } }()
       try { if let v = _storage._subject {
         try visitor.visitSingularStringField(value: v, fieldNumber: 14)
       } }()
@@ -2567,6 +2602,7 @@ nonisolated extension Conversations_Message: SwiftProtobuf.Message, SwiftProtobu
         if _storage._messageInfo != rhs_storage._messageInfo {return false}
         if _storage._type != rhs_storage._type {return false}
         if _storage._tmpID != rhs_storage._tmpID {return false}
+        if _storage._linkPreview != rhs_storage._linkPreview {return false}
         if _storage._subject != rhs_storage._subject {return false}
         if _storage._someInt != rhs_storage._someInt {return false}
         if _storage._reactions != rhs_storage._reactions {return false}
@@ -2578,6 +2614,56 @@ nonisolated extension Conversations_Message: SwiftProtobuf.Message, SwiftProtobu
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Conversations_LinkPreview: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".LinkPreview"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}URL\0\u{2}\u{2}title\0\u{1}description\0\u{1}imageURL\0\u{1}domain\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.imageURL) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.domain) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 1)
+    }
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 3)
+    }
+    if !self.description_p.isEmpty {
+      try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 4)
+    }
+    if !self.imageURL.isEmpty {
+      try visitor.visitSingularStringField(value: self.imageURL, fieldNumber: 5)
+    }
+    if !self.domain.isEmpty {
+      try visitor.visitSingularStringField(value: self.domain, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Conversations_LinkPreview, rhs: Conversations_LinkPreview) -> Bool {
+    if lhs.url != rhs.url {return false}
+    if lhs.title != rhs.title {return false}
+    if lhs.description_p != rhs.description_p {return false}
+    if lhs.imageURL != rhs.imageURL {return false}
+    if lhs.domain != rhs.domain {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -608,6 +608,24 @@ public nonisolated struct Authentication_GaiaPairingResponseContainer: Sendable 
   public init() {}
 }
 
+public nonisolated struct Authentication_GaiaPairingFinishData: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownBool1: Bool = false
+
+  public var reflectedMsgCryptoKey: Data = Data()
+
+  public var deviceID: String = String()
+
+  public var deviceIdloggingSalt: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public nonisolated struct Authentication_RevokeGaiaPairingRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1948,6 +1966,51 @@ nonisolated extension Authentication_GaiaPairingResponseContainer: SwiftProtobuf
     if lhs.confirmedVerificationCodeVersion != rhs.confirmedVerificationCodeVersion {return false}
     if lhs.confirmedKeyDerivationVersion != rhs.confirmedKeyDerivationVersion {return false}
     if lhs.unknownBytes != rhs.unknownBytes {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Authentication_GaiaPairingFinishData: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".GaiaPairingFinishData"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}unknownBool1\0\u{1}reflectedMsgCryptoKey\0\u{1}deviceID\0\u{1}deviceIDLoggingSalt\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.unknownBool1) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.reflectedMsgCryptoKey) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.deviceIdloggingSalt) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.unknownBool1 != false {
+      try visitor.visitSingularBoolField(value: self.unknownBool1, fieldNumber: 1)
+    }
+    if !self.reflectedMsgCryptoKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.reflectedMsgCryptoKey, fieldNumber: 2)
+    }
+    if !self.deviceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 3)
+    }
+    if !self.deviceIdloggingSalt.isEmpty {
+      try visitor.visitSingularStringField(value: self.deviceIdloggingSalt, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Authentication_GaiaPairingFinishData, rhs: Authentication_GaiaPairingFinishData) -> Bool {
+    if lhs.unknownBool1 != rhs.unknownBool1 {return false}
+    if lhs.reflectedMsgCryptoKey != rhs.reflectedMsgCryptoKey {return false}
+    if lhs.deviceID != rhs.deviceID {return false}
+    if lhs.deviceIdloggingSalt != rhs.deviceIdloggingSalt {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
