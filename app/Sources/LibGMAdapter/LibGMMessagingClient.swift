@@ -29,6 +29,7 @@ public final class LibGMMessagingClient: MessagingClient {
     private static let log = Logger(subsystem: "dev.featurenotabug.Relay", category: "attachments")
     private static let avatarLog = Logger(subsystem: "dev.featurenotabug.Relay", category: "avatars")
     private static let wakeLog = Logger(subsystem: "dev.featurenotabug.Relay", category: "phone-wake")
+    private static let inboxLog = Logger(subsystem: "dev.featurenotabug.Relay", category: "inbox")
 
     private let makeSession: GoogleMessagesSessionFactory
     private let broadcaster = Broadcaster<MessagingEvent>()
@@ -316,6 +317,9 @@ public final class LibGMMessagingClient: MessagingClient {
 
     private func publish(_ event: LibGMEvent) {
         remember(event)
+        if case .conversation(let conversation) = event, !ConversationMapper.belongsInInbox(conversation) {
+            Self.inboxLog.info("Phone moved a conversation out of the inbox (\("\(conversation.status)", privacy: .public))")
+        }
         if let mapped = EventMapper.event(from: event) {
             if case .phoneReachabilityChanged(let isReachable) = mapped {
                 state.withLock { $0.phoneWentQuiet = !isReachable }
@@ -341,6 +345,7 @@ public final class LibGMMessagingClient: MessagingClient {
             let response = try await session.listConversations(request)
             guard !Task.isCancelled else { return }
             notePhoneAnswered()
+            Self.logInboxLoad(response.conversations)
             response.conversations.forEach { publish(.conversation($0)) }
             publish(.initialSyncDone)
         } catch {
@@ -350,6 +355,18 @@ public final class LibGMMessagingClient: MessagingClient {
             guard ErrorMapper.error(from: error) != .phoneUnreachable else { return }
             publish(.transientError("Couldn't load your conversations."))
         }
+    }
+
+    /// Counts only, never names or text: enough to tell an empty phone from conversations Relay filtered out.
+    private static func logInboxLoad(_ conversations: [GM.Conversation]) {
+        let shown = conversations.filter(ConversationMapper.belongsInInbox).count
+        let statuses = Dictionary(grouping: conversations, by: { "\($0.status)" })
+            .map { "\($0.key): \($0.value.count)" }
+            .sorted()
+            .joined(separator: ", ")
+        let distinctIDs = Set(conversations.map(\.conversationID)).count
+        let blankIDs = conversations.filter { $0.conversationID.isEmpty }.count
+        inboxLog.info("Phone sent \(conversations.count) conversations, \(shown) for the inbox (\(statuses, privacy: .public)), \(distinctIDs) distinct IDs, \(blankIDs) blank")
     }
 
     private func remember(_ event: LibGMEvent) {
